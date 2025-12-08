@@ -205,7 +205,6 @@ erDiagram
     fat_contratos ||..o{ fat_faturamento : fatura
 ```
 
-![diagrama_1.png](diagrama_1.png)
 O diagrama ER acima representa o modelo lógico do DW.
 
 ---
@@ -722,8 +721,6 @@ erDiagram
         numeric receita_real_mes
     }
 ```
-
-![diagrama_2.png](diagrama_2.png)
 
 ---
 
