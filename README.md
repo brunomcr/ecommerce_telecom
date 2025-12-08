@@ -19,18 +19,55 @@ Este documento consolida **todo o projeto**, incluindo:
 
 # 🧭 1. OBJETIVO DO PROJETO
 
-Criar um **Data Warehouse analítico** para um e-commerce de telecomunicações, cobrindo a jornada completa do cliente:
+Construir um Data Warehouse analítico para um e-commerce de telecomunicações, permitindo análise ponta a ponta do comportamento digital, conversão comercial e métricas financeiras como MRR. O DW serve como base única para dashboards Power BI e futuras integrações com modelos de machine learning.
 
-**Sessão → Lead → Carrinho → Pedido → Venda → Contrato → Faturamento (MRR)**
+```mermaid
+flowchart LR
 
-O DW é a base para:
+GA[GA Sessoes/Eventos] --> Leads
+Leads --> Carrinhos
+Carrinhos --> Pedidos
+Pedidos --> Vendas
+Vendas --> Contratos
+Contratos --> Faturamento
+Faturamento --> MRR
+```
+
+O DW serve como base única para:
 - Dashboards em Power BI
-- Análises de funil
-- Entendimento de abandono de carrinho
-- Análise de performance de campanhas e canais
-- Cálculo de MRR e visão 360º do cliente
+- Funil de vendas completo
+- Análise de abandono de carrinho
+- Performance de campanhas
+- Visão 360° do cliente
+- Métricas financeiras (MRR, receita faturada)
+- Futuras iniciativas de machine learning
 
 ---
+
+## 1.1 Problema de Negócio
+
+Atualmente, os dados de GA, leads, carrinhos, pedidos, vendas, contratos e faturamento estão distribuídos em múltiplas fontes, dificultando:
+- entender o funil completo;
+- medir abandono e conversão por canal/campanha;
+- obter visão 360° do cliente;
+- calcular MRR e receita recorrente;
+- sustentar modelos preditivos.
+
+O DW resolve esse problema consolidando tudo em um único modelo semântico.
+
+```mermaid
+flowchart LR
+
+GA --> DW
+CSVs --> DW
+CRM --> DW
+
+subgraph DW [Data Warehouse - PostgreSQL]
+DIM --> FAT --> VIEWS
+end
+
+VIEWS --> PowerBI
+```
 
 # 🏛️ 2. ARQUITETURA DO PROJETO
 
