@@ -8,6 +8,8 @@ A modelagem segue o padrão **estrela**, com dimensões desnormalizadas e fatos 
 - `dim_date`: calendário diário
 - `dim_month`: visão de mês (agregações mensais)
 - `dim_produtos`: catálogo de produtos
+- `dim_canais`: canais de aquisição / origem de tráfego normalizados
+- `dim_campanhas`: campanhas de marketing normalizadas
 
 ## 3.2 Fatos principais
 
@@ -18,8 +20,12 @@ A modelagem segue o padrão **estrela**, com dimensões desnormalizadas e fatos 
 - `fat_vendas_brutas`: vendas
 - `fat_contratos`: contratos gerados
 - `fat_faturamento`: faturamento recorrente
+- `fat_instalacoes`: jornada operacional de instalação dos serviços
+- `fat_cancelamentos`: jornada de cancelamento (churn)
 - `fat_ga_sessoes`: sessões web (GA)
 - `fat_ga_eventos`: eventos web (GA)
+
+As dimensões `dim_canais` e `dim_campanhas` são utilizadas de forma consistente ao longo de toda a jornada comercial (lead → carrinho → pedido → venda → contrato), permitindo análises robustas de **canal**, **campanha**, **ROI**, **CAC** e **churn por origem/campanha**.
 
 Este documento é complementar aos arquivos:
 
@@ -31,4 +37,3 @@ Este documento é complementar aos arquivos:
 
 - **[03 – Diagramas Lógico e Físico (Mermaid)](../docs/03_diagramas.md)**  
   Diagramas ER (lógico e físico) do Data Warehouse, incluindo PKs e FKs.
-
