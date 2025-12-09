@@ -18,18 +18,22 @@ erDiagram
     }
 
     %% ===========================
-    %% CAMADA COMERCIAL
+    %% CAMADA COMERCIAL / OPERACIONAL
     %% ===========================
     fat_leads {
         varchar id_lead
         varchar session_id
         varchar cpf_cnpj
+        bigint id_canal
+        bigint id_campanha
     }
 
     fat_carrinhos {
         varchar id_carrinho
         varchar id_lead
         varchar cpf_cnpj
+        bigint id_canal
+        bigint id_campanha
     }
 
     fat_carrinho_itens {
@@ -43,6 +47,8 @@ erDiagram
         bigint id_cliente
         varchar id_carrinho
         varchar id_lead
+        bigint id_canal
+        bigint id_campanha
     }
 
     fat_vendas_brutas {
@@ -50,6 +56,8 @@ erDiagram
         varchar id_pedido
         varchar numero_contrato
         bigint id_cliente
+        bigint id_canal
+        bigint id_campanha
     }
 
     fat_contratos {
@@ -62,6 +70,16 @@ erDiagram
         bigint id_fatura
         varchar numero_contrato
         varchar competencia
+    }
+
+    fat_instalacoes {
+        bigint id_instalacao
+        varchar numero_contrato
+    }
+
+    fat_cancelamentos {
+        bigint id_cancelamento
+        varchar numero_contrato
     }
 
     %% ===========================
@@ -85,6 +103,14 @@ erDiagram
         varchar year_month
     }
 
+    dim_canais {
+        bigint id_canal
+    }
+
+    dim_campanhas {
+        bigint id_campanha
+    }
+
     %% ===========================
     %% RELACIONAMENTOS PRINCIPAIS
     %% ===========================
@@ -99,6 +125,8 @@ erDiagram
     fat_pedidos    ||--o{ fat_vendas_brutas : "id_pedido"
     fat_vendas_brutas ||--o{ fat_contratos  : "numero_contrato"
     fat_contratos  ||--o{ fat_faturamento   : "numero_contrato"
+    fat_contratos  ||--o{ fat_instalacoes   : "numero_contrato"
+    fat_contratos  ||--o{ fat_cancelamentos : "numero_contrato"
 
     %% Dimensões
     dim_clientes ||--o{ fat_pedidos       : "id_cliente"
@@ -108,17 +136,27 @@ erDiagram
     dim_produtos ||--o{ fat_carrinho_itens : "id_produto"
     dim_produtos ||--o{ fat_contratos      : "id_produto"
 
+    dim_canais ||--o{ fat_leads        : "id_canal"
+    dim_canais ||--o{ fat_carrinhos    : "id_canal"
+    dim_canais ||--o{ fat_pedidos      : "id_canal"
+    dim_canais ||--o{ fat_vendas_brutas: "id_canal"
+
+    dim_campanhas ||--o{ fat_leads        : "id_campanha"
+    dim_campanhas ||--o{ fat_carrinhos    : "id_campanha"
+    dim_campanhas ||--o{ fat_pedidos      : "id_campanha"
+    dim_campanhas ||--o{ fat_vendas_brutas: "id_campanha"
+
     dim_date ||--o{ fat_leads         : "data_lead"
     dim_date ||--o{ fat_carrinhos     : "data_criacao"
     dim_date ||--o{ fat_pedidos       : "data_pedido"
     dim_date ||--o{ fat_vendas_brutas : "data_venda"
     dim_date ||--o{ fat_faturamento   : "data_vencimento"
+    dim_date ||--o{ fat_instalacoes   : "data_agendamento / data_instalacao"
+    dim_date ||--o{ fat_cancelamentos : "data_cancelamento"
 
     dim_month ||--o{ fat_faturamento : "competencia"
-
 ```
-
-O diagrama ER acima representa o modelo lógico do DW.
+O diagrama ER acima representa o modelo lógico do DW
 
 ---
 
@@ -174,6 +212,23 @@ erDiagram
         int quarter
     }
 
+    dim_canais {
+        bigint id_canal PK
+        varchar nome_canal
+        varchar tipo_canal
+        varchar categoria
+    }
+
+    dim_campanhas {
+        bigint id_campanha PK
+        varchar nome_campanha
+        date data_inicio
+        date data_fim
+        numeric orcamento
+        numeric custo_total
+        varchar tipo_campanha
+    }
+
 
     %% ===========================
     %% FATO – GA
@@ -209,7 +264,7 @@ erDiagram
 
 
     %% ===========================
-    %% FATO – COMERCIAL
+    %% FATO – COMERCIAL / OPERACIONAL
     %% ===========================
 
     fat_leads {
@@ -224,6 +279,8 @@ erDiagram
         varchar status_lead
         varchar id_pedido        "FK lógica → fat_pedidos.id_pedido"
         varchar session_id       "FK lógica → fat_ga_sessoes.session_id"
+        bigint id_canal FK       "→ dim_canais.id_canal"
+        bigint id_campanha FK    "→ dim_campanhas.id_campanha"
     }
 
     fat_carrinhos {
@@ -237,6 +294,8 @@ erDiagram
         varchar status_carrinho
         varchar id_pedido        "FK lógica → fat_pedidos.id_pedido"
         numeric valor_carrinho
+        bigint id_canal FK       "→ dim_canais.id_canal"
+        bigint id_campanha FK    "→ dim_campanhas.id_campanha"
     }
 
     fat_carrinho_itens {
@@ -260,6 +319,8 @@ erDiagram
         numeric valor_pedido
         numeric valor_produto
         varchar status_pedido
+        bigint id_canal FK       "→ dim_canais.id_canal"
+        bigint id_campanha FK    "→ dim_campanhas.id_campanha"
     }
 
     fat_vendas_brutas {
@@ -274,6 +335,8 @@ erDiagram
         numeric valor_venda
         numeric valor_mensalidade
         varchar status_ativacao
+        bigint id_canal FK        "→ dim_canais.id_canal"
+        bigint id_campanha FK     "→ dim_campanhas.id_campanha"
     }
 
     fat_contratos {
@@ -298,6 +361,23 @@ erDiagram
         varchar status_fatura
     }
 
+    fat_instalacoes {
+        bigint id_instalacao PK
+        varchar numero_contrato FK  "→ fat_contratos.numero_contrato"
+        date data_agendamento
+        date data_instalacao
+        varchar status_instalacao
+        varchar tecnico_responsavel
+    }
+
+    fat_cancelamentos {
+        bigint id_cancelamento PK
+        varchar numero_contrato FK  "→ fat_contratos.numero_contrato"
+        date data_cancelamento
+        varchar motivo_cancelamento
+        numeric valor_mrr_perdido
+    }
+
 
     %% ===========================
     %% RELACIONAMENTOS (PK → FK)
@@ -308,7 +388,7 @@ erDiagram
     fat_ga_sessoes ||--o{ fat_leads      : "PK session_id → FK session_id"
     fat_ga_sessoes ||--o{ fat_carrinhos  : "PK session_id → FK session_id"
 
-    %% Jornada Comercial
+    %% Jornada Comercial / Operacional
     fat_leads      ||--o{ fat_carrinhos     : "PK id_lead → FK id_lead"
     fat_leads      ||--o{ fat_pedidos       : "PK id_lead → FK id_lead"
     fat_carrinhos  ||--o{ fat_carrinho_itens: "PK id_carrinho → FK id_carrinho"
@@ -316,6 +396,8 @@ erDiagram
     fat_pedidos    ||--o{ fat_vendas_brutas : "PK id_pedido → FK id_pedido"
     fat_contratos  ||--o{ fat_vendas_brutas : "PK numero_contrato → FK numero_contrato"
     fat_contratos  ||--o{ fat_faturamento   : "PK numero_contrato → FK numero_contrato"
+    fat_contratos  ||--o{ fat_instalacoes   : "PK numero_contrato → FK numero_contrato"
+    fat_contratos  ||--o{ fat_cancelamentos : "PK numero_contrato → FK numero_contrato"
 
     %% Dimensões → Fatos
     dim_clientes ||--o{ fat_pedidos       : "PK id_cliente → FK id_cliente"
@@ -325,14 +407,27 @@ erDiagram
     dim_produtos ||--o{ fat_carrinho_itens : "PK id_produto → FK id_produto"
     dim_produtos ||--o{ fat_contratos      : "PK id_produto → FK id_produto"
 
+    dim_canais ||--o{ fat_leads        : "PK id_canal → FK id_canal"
+    dim_canais ||--o{ fat_carrinhos    : "PK id_canal → FK id_canal"
+    dim_canais ||--o{ fat_pedidos      : "PK id_canal → FK id_canal"
+    dim_canais ||--o{ fat_vendas_brutas: "PK id_canal → FK id_canal"
+
+    dim_campanhas ||--o{ fat_leads        : "PK id_campanha → FK id_campanha"
+    dim_campanhas ||--o{ fat_carrinhos    : "PK id_campanha → FK id_campanha"
+    dim_campanhas ||--o{ fat_pedidos      : "PK id_campanha → FK id_campanha"
+    dim_campanhas ||--o{ fat_vendas_brutas: "PK id_campanha → FK id_campanha"
+
     %% Calendário
     dim_date ||--o{ fat_leads         : "date ↔ data_lead"
     dim_date ||--o{ fat_carrinhos     : "date ↔ data_criacao"
     dim_date ||--o{ fat_pedidos       : "date ↔ data_pedido"
     dim_date ||--o{ fat_vendas_brutas : "date ↔ data_venda"
     dim_date ||--o{ fat_faturamento   : "date ↔ data_vencimento"
+    dim_date ||--o{ fat_instalacoes   : "date ↔ data_agendamento/data_instalacao"
+    dim_date ||--o{ fat_cancelamentos : "date ↔ data_cancelamento"
 
     dim_month ||--o{ fat_faturamento  : "year_month ↔ competencia"
 ```
+O diagrama ER acima representa o modelo físico do DW com as novas estruturas.
 
-O diagrama ER acima representa o modelo físico do DW.
+---

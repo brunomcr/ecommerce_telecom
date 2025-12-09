@@ -10,11 +10,13 @@
 | nome | varchar | Nome informado | Pode ter ruído |
 | telefone | varchar | Telefone | Opcional |
 | email | varchar | E-mail | Opcional |
-| origem | varchar(50) | Canal | Ex.: Google Ads |
-| nome_campanha | varchar(100) | Nome da campanha | UTM |
+| origem | varchar(50) | Canal (texto original) | Mantido para referência bruta |
+| nome_campanha | varchar(100) | Nome da campanha (texto original) | Mantido para referência bruta |
 | status_lead | varchar(50) | Status comercial | |
 | id_pedido | varchar | Pedido gerado | Pode ser nulo |
 | session_id | varchar | Sessão GA associada | |
+| id_canal | bigint | Canal normalizado | FK → dim_canais |
+| id_campanha | bigint | Campanha normalizada | FK → dim_campanhas |
 
 ### Script SQL – `fat_leads`
 
@@ -32,7 +34,17 @@ CREATE TABLE IF NOT EXISTS public.fat_leads
     status_lead character varying(50) COLLATE pg_catalog."default",
     id_pedido character varying(20) COLLATE pg_catalog."default",
     session_id character varying(20) COLLATE pg_catalog."default",
-    CONSTRAINT fat_leads_pkey PRIMARY KEY (id_lead)
+    id_canal bigint,
+    id_campanha bigint,
+    CONSTRAINT fat_leads_pkey PRIMARY KEY (id_lead),
+    CONSTRAINT fat_leads_id_canal_fkey FOREIGN KEY (id_canal)
+        REFERENCES public.dim_canais (id_canal) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION,
+    CONSTRAINT fat_leads_id_campanha_fkey FOREIGN KEY (id_campanha)
+        REFERENCES public.dim_campanhas (id_campanha) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION
 );
 ```
 
@@ -46,12 +58,14 @@ CREATE TABLE IF NOT EXISTS public.fat_leads
 | session_id | varchar | Sessão GA |
 | id_lead | varchar | Lead vinculado |
 | cpf_cnpj | varchar | Documento informado |
-| origem | varchar | Canal |
-| nome_campanha | varchar | Campanha |
+| origem | varchar | Canal (texto original) |
+| nome_campanha | varchar | Campanha (texto original) |
 | data_criacao | date | Data do carrinho |
 | status_carrinho | varchar | Aberto / Abandonado / Convertido |
 | id_pedido | varchar | Pedido relacionado |
 | valor_carrinho | numeric | Valor total do carrinho |
+| id_canal | bigint | Canal normalizado | 
+| id_campanha | bigint | Campanha normalizada |
 
 ### Script SQL – `fat_carrinhos`
 
@@ -68,7 +82,17 @@ CREATE TABLE IF NOT EXISTS public.fat_carrinhos
     status_carrinho character varying(50) COLLATE pg_catalog."default",
     id_pedido character varying(20) COLLATE pg_catalog."default",
     valor_carrinho numeric(12,2),
-    CONSTRAINT fat_carrinhos_pkey PRIMARY KEY (id_carrinho)
+    id_canal bigint,
+    id_campanha bigint,
+    CONSTRAINT fat_carrinhos_pkey PRIMARY KEY (id_carrinho),
+    CONSTRAINT fat_carrinhos_id_canal_fkey FOREIGN KEY (id_canal)
+        REFERENCES public.dim_canais (id_canal) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION,
+    CONSTRAINT fat_carrinhos_id_campanha_fkey FOREIGN KEY (id_campanha)
+        REFERENCES public.dim_campanhas (id_campanha) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION
 );
 ```
 
@@ -112,11 +136,13 @@ CREATE TABLE IF NOT EXISTS public.fat_carrinho_itens
 | cpf_cnpj | varchar | Documento |
 | id_lead | varchar | Lead de origem |
 | id_carrinho | varchar | Carrinho de origem |
-| origem | varchar | Canal |
-| nome_campanha | varchar | Campanha |
+| origem | varchar | Canal (texto original) |
+| nome_campanha | varchar | Campanha (texto original) |
 | valor_pedido | numeric | Total financeiro |
 | valor_produto | numeric | Total dos produtos |
 | status_pedido | varchar | Aprovado / Cancelado / Pendente |
+| id_canal | bigint | Canal normalizado |
+| id_campanha | bigint | Campanha normalizada |
 
 ### Script SQL – `fat_pedidos`
 
@@ -134,9 +160,19 @@ CREATE TABLE IF NOT EXISTS public.fat_pedidos
     valor_pedido numeric(12,2),
     valor_produto numeric(12,2),
     status_pedido character varying(50) COLLATE pg_catalog."default",
+    id_canal bigint,
+    id_campanha bigint,
     CONSTRAINT fat_pedidos_pkey PRIMARY KEY (id_pedido),
     CONSTRAINT fat_pedidos_id_cliente_fkey FOREIGN KEY (id_cliente)
         REFERENCES public.dim_clientes (id_cliente) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION,
+    CONSTRAINT fat_pedidos_id_canal_fkey FOREIGN KEY (id_canal)
+        REFERENCES public.dim_canais (id_canal) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION,
+    CONSTRAINT fat_pedidos_id_campanha_fkey FOREIGN KEY (id_campanha)
+        REFERENCES public.dim_campanhas (id_campanha) MATCH SIMPLE
         ON UPDATE NO ACTION
         ON DELETE NO ACTION
 )
@@ -155,11 +191,13 @@ CREATE TABLE IF NOT EXISTS public.fat_pedidos
 | data_venda | date | Data da venda |
 | id_cliente | bigint | Cliente |
 | cpf_cnpj | varchar | Documento |
-| origem | varchar | Canal |
-| nome_campanha | varchar | Campanha |
+| origem | varchar | Canal (texto original) |
+| nome_campanha | varchar | Campanha (texto original) |
 | valor_venda | numeric | Valor da venda |
 | valor_mensalidade | numeric | MRR previsto |
 | status_ativacao | varchar | Ativado / Pendente |
+| id_canal | bigint | Canal normalizado |
+| id_campanha | bigint | Campanha normalizada |
 
 ### Script SQL – `fat_vendas_brutas`
 
@@ -177,7 +215,17 @@ CREATE TABLE IF NOT EXISTS public.fat_vendas_brutas
     valor_venda numeric(12,2),
     valor_mensalidade numeric(12,2),
     status_ativacao character varying(50) COLLATE pg_catalog."default",
-    CONSTRAINT fat_vendas_brutas_pkey PRIMARY KEY (id_venda)
+    id_canal bigint,
+    id_campanha bigint,
+    CONSTRAINT fat_vendas_brutas_pkey PRIMARY KEY (id_venda),
+    CONSTRAINT fat_vendas_brutas_id_canal_fkey FOREIGN KEY (id_canal)
+        REFERENCES public.dim_canais (id_canal) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION,
+    CONSTRAINT fat_vendas_brutas_id_campanha_fkey FOREIGN KEY (id_campanha)
+        REFERENCES public.dim_campanhas (id_campanha) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION
 );
 ```
 
@@ -330,5 +378,67 @@ CREATE TABLE IF NOT EXISTS public.fat_ga_sessoes
     converteu_lead smallint,
     converteu_carrinho smallint,
     CONSTRAINT fat_ga_sessoes_pkey PRIMARY KEY (session_id)
+);
+```
+
+---
+
+## 3.2.10 FAT_INSTALACOES – Dicionário de Dados
+
+| Campo | Tipo | Descrição |
+|--------|------|-----------|
+| id_instalacao | bigint | Identificador único da instalação | PK |
+| numero_contrato | varchar | Contrato associado | FK → fat_contratos |
+| data_agendamento | date | Data de agendamento da instalação | |
+| data_instalacao | date | Data de conclusão da instalação | Pode ser nula (pendente) |
+| status_instalacao | varchar(50) | Status | Agendado, Concluído, Cancelado etc. |
+| tecnico_responsavel | varchar(150) | Técnico / time responsável | Opcional |
+
+### Script SQL – `fat_instalacoes`
+
+```sql
+CREATE TABLE IF NOT EXISTS public.fat_instalacoes
+(
+    id_instalacao bigint NOT NULL,
+    numero_contrato character varying(20) COLLATE pg_catalog."default",
+    data_agendamento date,
+    data_instalacao date,
+    status_instalacao character varying(50) COLLATE pg_catalog."default",
+    tecnico_responsavel character varying(150) COLLATE pg_catalog."default",
+    CONSTRAINT fat_instalacoes_pkey PRIMARY KEY (id_instalacao),
+    CONSTRAINT fat_instalacoes_numero_contrato_fkey FOREIGN KEY (numero_contrato)
+        REFERENCES public.fat_contratos (numero_contrato) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION
+);
+```
+
+---
+
+## 3.2.11 FAT_CANCELAMENTOS – Dicionário de Dados
+
+| Campo | Tipo | Descrição |
+|--------|------|-----------|
+| id_cancelamento | bigint | Identificador único de cancelamento | PK |
+| numero_contrato | varchar | Contrato cancelado | FK → fat_contratos |
+| data_cancelamento | date | Data efetiva do cancelamento | |
+| motivo_cancelamento | varchar(100) | Motivo principal | Ex.: Preço, Qualidade, Atendimento |
+| valor_mrr_perdido | numeric(12,2) | MRR estimado perdido | |
+
+### Script SQL – `fat_cancelamentos`
+
+```sql
+CREATE TABLE IF NOT EXISTS public.fat_cancelamentos
+(
+    id_cancelamento bigint NOT NULL,
+    numero_contrato character varying(20) COLLATE pg_catalog."default",
+    data_cancelamento date,
+    motivo_cancelamento character varying(100) COLLATE pg_catalog."default",
+    valor_mrr_perdido numeric(12,2),
+    CONSTRAINT fat_cancelamentos_pkey PRIMARY KEY (id_cancelamento),
+    CONSTRAINT fat_cancelamentos_numero_contrato_fkey FOREIGN KEY (numero_contrato)
+        REFERENCES public.fat_contratos (numero_contrato) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION
 );
 ```

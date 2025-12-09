@@ -1,98 +1,53 @@
 # 🚀 11. PRÓXIMAS ETAPAS – Evolução do Data Warehouse & Analytics
 
-Esta seção apresenta o roadmap de evolução do projeto, incluindo melhorias estruturais, expansão analítica, governança de dados e preparação para machine learning.  
-As etapas foram reorganizadas para refletir uma jornada de maturidade de dados típica de e-commerces de telecom.
+Esta seção apresenta o roadmap de evolução do projeto, considerando que as seguintes estruturas já foram implementadas:
+
+- Dimensões avançadas: `dim_canais`, `dim_campanhas`
+- Fatos operacionais: `fat_instalacoes`, `fat_cancelamentos`
+- Views analíticas: `vw_instalacoes`, `vw_churn`
+- Ajustes nas views existentes para incorporar canal, campanha, instalação e churn
+
+A partir desse novo patamar, as próximas etapas focam em **maturidade analítica**, **governança** e **automação**.
 
 ---
 
-# 📌 11.1 Dimensões Avançadas (Canal e Campanha)
+# 📌 11.1 Aprofundar Dimensões Avançadas (Canal e Campanha)
 
-Hoje, `origem` e `nome_campanha` são textos livres dentro das tabelas fato.  
-Para análises profissionais de marketing e atribuição, recomenda-se criar:
+Mesmo com as dimensões criadas, há espaço para enriquecê-las:
 
-### **11.1.1 Criar `dim_canais`**
-Campos sugeridos:
-- id_canal  
-- nome_canal  
-- tipo_canal (Pago, Orgânico, Social, E-mail etc.)  
-- categoria (Branding, Performance etc.)
+- Incluir **hierarquias** de canal (Ex.: Digital → Pago → Google Ads).  
+- Mapear **proprietário** / responsável por canal/campanha.  
+- Adicionar atributos de **objetivo da campanha** (Aquisição, Upsell, Retenção).  
+- Criar indicadores de **custo por canal/campanha** (integração futura com mídia).
 
-### **11.1.2 Criar `dim_campanhas`**
-Campos sugeridos:
-- id_campanha  
-- nome_campanha  
-- data_inicio  
-- data_fim  
-- orçamento  
-- custo_total  
-- tipo_campanha (Branding, Performance, CRM etc.)
-
-### Benefícios:
-- Normalização dos dados de mídia  
-- Melhor atribuição por canal/campanha  
-- Suporte a ROI, CAC e eficiência comercial
+Benefícios:
+- Aumentar a precisão de análises de **CAC**, **ROI** e **eficiência comercial**.
+- Suportar comparações entre **Branding vs Performance** e **Aquisição vs Retenção**.
 
 ---
 
-# 📌 11.2 Expansão de Jornadas Operacionais (Instalações & Cancelamentos)
+# 📌 11.2 Detalhar Processos Operacionais (Instalações & Cancelamentos)
 
-Telecom possui processos críticos além da venda. Por isso:
+Com `fat_instalacoes` e `fat_cancelamentos` em produção, próximas melhorias:
 
-### **11.2.1 Criar `fat_instalacoes`**
-Campos possíveis:
-- id_instalacao  
-- numero_contrato  
-- data_agendamento  
-- data_instalacao  
-- status_instalacao  
-- tecnico_responsavel  
-
-KPI derivados:
-- Tempo venda → instalação  
-- Instalações atrasadas  
-- Taxa de instalação por canal  
-
-### **11.2.2 Criar `fat_cancelamentos`**
-Campos possíveis:
-- id_cancelamento  
-- numero_contrato  
-- data_cancelamento  
-- motivo_cancelamento  
-- valor_mrr_perdido  
-
-KPI derivados:
-- Churn rate  
-- MRR perdido  
-- Churn por campanha/origem  
-- Perfil do cliente churnado  
+- Registrar **motivos de atraso** na instalação.  
+- Introduzir **SLA contrato-específico** (por produto, região, parceiro).  
+- Detalhar **motivos de cancelamento** em categorias (Preço, Serviço, Concorrência, Atendimento).  
+- Cruzar churn com **eventos de instalação** (instalação com muitos problemas → churn mais alto).
 
 ---
 
-# 📌 11.3 Views Analíticas Adicionais
+# 📌 11.3 Views Analíticas Adicionais e Refinos
 
-Com as novas tabelas, criar novas estruturas semânticas:
+Além das views já criadas, é possível:
 
-### **11.3.1 `vw_instalacoes`**
-- Distribuição de SLA  
-- Percentual de instalações concluídas no prazo  
-- Conversão Venda → Instalação  
+- Ampliar `vw_cliente_360` com:
+  - Segmentação do cliente (residencial, corporativo etc.).  
+  - Faixas de MRR e LTV estimado.
 
-### **11.3.2 `vw_churn`**
-- Cálculo de churn mensal  
-- MRR perdido  
-- Reativação de contratos  
-- Perfil de churn  
-
-### **11.3.3 Ajustes nas views existentes**
-Atualizar:
-- `vw_funil_vendas`  
-- `vw_cliente_360`  
-- `vw_mrr`  
-
-Para incorporar:
-- id_canal / id_campanha  
-- datas adicionais  
-- rotinas de churn e instalação  
+- Criar views específicas por jornada:
+  - `vw_funil_canal_campanha` (agregando funil por canal/campanha).  
+  - `vw_retencao_cohort` (cohort analysis de contratos por mês de entrada).
 
 ---
 
@@ -101,38 +56,40 @@ Para incorporar:
 Incluir checagens estruturadas para garantir a confiabilidade do DW:
 
 ### Exemplos de validações:
-- Datas inconsistentes (data_venda < data_pedido)  
-- IDs duplicados  
-- Campos obrigatórios nulos  
-- Códigos de campanha inválidos  
-- Regras de negócio quebradas (ex.: venda sem pedido)  
+- Datas inconsistentes (ex.: `data_venda` < `data_pedido`, `data_cancelamento` < `data_inicio`).  
+- IDs duplicados em chaves primárias das FATs e DIMs.  
+- Campos obrigatórios nulos (id_cliente, numero_contrato etc.).  
+- Códigos de campanha inválidos ou não mapeados em `dim_campanhas`.  
+- Regras de negócio quebradas (ex.: contrato com faturamento mas sem venda).
 
 ### Recomendações:
-- Criar `vw_data_quality` consolidando erros  
-- Registrar score de qualidade por tabela  
-- Automatizar validações no ETL
+- Criar `vw_data_quality` consolidando erros principais.  
+- Registrar score de qualidade por tabela (Ex.: % de linhas válidas).  
+- Automatizar validações no ETL (testes de esquema, constraints lógicas).
 
 ---
 
 # 📌 11.5 Maturidade Analítica – Machine Learning
 
-O DW já fornece dados prontos para modelos avançados.  
-Próximas iniciativas:
+Com o DW já estruturado, as próximas iniciativas de ML podem consumir diretamente as views:
 
-### **11.5.1 Modelo de Propensão de Compra**
+### 11.5.1 Modelo de Propensão de Compra
 Objetivo: prever probabilidade de lead virar pedido/venda.  
-Features: GA, carrinhos, origem, campanha, produto etc.
+Features: GA, carrinhos, canal, campanha, produto etc.  
+Base: `vw_funil_vendas`, `vw_carrinhos_analitico`, `fat_ga_sessoes`.
 
-### **11.5.2 Modelo de Abandono de Carrinho**
-Objetivo: prever carrinhos com maior risco de abandono.
+### 11.5.2 Modelo de Abandono de Carrinho
+Objetivo: identificar carrinhos com maior risco de abandono.  
+Base: `vw_carrinhos_analitico`, eventos GA, canal e campanha.
 
-### **11.5.3 Modelo de Churn**
-Objetivo: prever clientes com maior chance de cancelar.
+### 11.5.3 Modelo de Churn
+Objetivo: prever contratos/clientes com maior chance de cancelar.  
+Base: `vw_cliente_360`, `vw_mrr`, `vw_churn`, `vw_instalacoes`.
 
-### **11.5.4 Atualizar DW com tabelas de scoring**
-- fat_propensao  
-- fat_churn_risco  
-- fat_carrinho_score  
+### 11.5.4 Atualizar DW com tabelas de scoring
+- `fat_propensao` (scores de conversão de lead).  
+- `fat_churn_risco` (scores de risco de churn).  
+- `fat_carrinho_score` (scores de risco de abandono).
 
 ---
 
@@ -140,17 +97,20 @@ Objetivo: prever clientes com maior chance de cancelar.
 
 Para profissionalizar o pipeline:
 
-### **11.6.1 Migrar carga manual para pipeline**
+### 11.6.1 Migrar carga manual para pipeline
 Ferramentas sugeridas:
 - Airflow  
 - dbt  
 - Prefect  
 
-### **11.6.2 Criar camadas Bronze, Silver, Gold**
-Padrões modernos de engenharia de dados.
+### 11.6.2 Criar camadas Bronze, Silver, Gold
+- Bronze: dados brutos (CSVs, GA, CRM).  
+- Silver: dados tratados, padronizados.  
+- Gold: modelo dimensional (DIM/FAT) e views analíticas.
 
-### **11.6.3 Versionar DDLs e views**
-Automatizar criação e atualização das estruturas.
+### 11.6.3 Versionar DDLs e views
+- Versionar scripts SQL em repositório Git.  
+- Automatizar criação/alteração de estruturas via migrations.
 
 ---
 
@@ -158,9 +118,14 @@ Automatizar criação e atualização das estruturas.
 
 Melhorias adicionais:
 
-- Mapa completo de relacionamentos para novas dimensões  
-- KPIs para churn, CAC, LTV, ROI  
-- Painel operacional de instalação  
-- Painel de retenção (cohort analysis)  
+- Mapear relacionamentos com **marcação de direção de filtro** e cardinalidade explícita.  
+- Criar KPIs avançados para:
+  - Churn (por canal/campanha/produto).  
+  - CAC, LTV, Payback.  
+  - SLA de instalação.  
+- Consolidar painéis:
+  - Painel operacional de instalação.  
+  - Painel de churn & retenção (cohort analysis).  
+  - Painel executivo de performance por canal/campanha.
 
 ---

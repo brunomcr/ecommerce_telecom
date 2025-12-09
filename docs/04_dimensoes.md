@@ -122,3 +122,61 @@ CREATE TABLE IF NOT EXISTS public.dim_month
     quarter integer
 );
 ```
+
+---
+
+## 3.1.5 DIM_CANAIS – Dicionário de Dados
+
+Dimensão de canais de aquisição, normalizando as origens de tráfego utilizadas nas tabelas fato.
+
+| Campo | Tipo | Descrição de Negócio | Observações |
+|--------|------|----------------------|-------------|
+| id_canal | bigint | Identificador único do canal | Chave primária |
+| nome_canal | varchar(100) | Nome do canal | Ex.: Google Ads, Orgânico, Social |
+| tipo_canal | varchar(50) | Tipo de canal | Pago, Orgânico, Social, E-mail etc. |
+| categoria | varchar(50) | Categoria de marketing | Branding, Performance, Retenção etc. |
+
+### Script SQL – `dim_canais`
+
+```sql
+CREATE TABLE IF NOT EXISTS public.dim_canais
+(
+    id_canal bigint NOT NULL,
+    nome_canal character varying(100) COLLATE pg_catalog."default",
+    tipo_canal character varying(50) COLLATE pg_catalog."default",
+    categoria character varying(50) COLLATE pg_catalog."default",
+    CONSTRAINT dim_canais_pkey PRIMARY KEY (id_canal)
+);
+```
+
+---
+
+## 3.1.6 DIM_CAMPANHAS – Dicionário de Dados
+
+Dimensão de campanhas de marketing, permitindo análises de ROI, CAC e performance por campanha.
+
+| Campo | Tipo | Descrição de Negócio | Observações |
+|--------|------|----------------------|-------------|
+| id_campanha | bigint | Identificador único da campanha | Chave primária |
+| nome_campanha | varchar(150) | Nome da campanha | Geralmente UTM ou nome interno |
+| data_inicio | date | Início da campanha | |
+| data_fim | date | Fim da campanha | Pode ser nulo (campanha em aberto) |
+| orcamento | numeric(14,2) | Orçamento planejado | Opcional |
+| custo_total | numeric(14,2) | Custo realizado | Opcional |
+| tipo_campanha | varchar(50) | Tipo | Branding, Performance, CRM, Retenção etc. |
+
+### Script SQL – `dim_campanhas`
+
+```sql
+CREATE TABLE IF NOT EXISTS public.dim_campanhas
+(
+    id_campanha bigint NOT NULL,
+    nome_campanha character varying(150) COLLATE pg_catalog."default",
+    data_inicio date,
+    data_fim date,
+    orcamento numeric(14,2),
+    custo_total numeric(14,2),
+    tipo_campanha character varying(50) COLLATE pg_catalog."default",
+    CONSTRAINT dim_campanhas_pkey PRIMARY KEY (id_campanha)
+);
+```
