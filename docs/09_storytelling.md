@@ -1,119 +1,130 @@
 # 🖼️ Storytelling dos Dashboards
 
-## 9.1. Storytelling – Dashboard de Carrinhos
+Com a separação de domínios, o storytelling foi organizado em três trilhas:
+
+1. **Residencial (Fixa)** – inclui carrinhos e instalação
+2. **Móvel** – inclui ativação/linha (MSISDN)
+3. **Executivo (opcional)** – visão consolidada cross-domínio
+
+---
+
+## 9.1 Storytelling – Dashboard de Carrinhos (Residencial)
 
 Ordem recomendada de visualizações:
 
-1. **KPIs Principais**  
-   - Total Carrinhos  
-   - Carrinhos Convertidos  
-   - Carrinhos Abandonados  
-   - Taxa de Conversão  
-   - Valor Abandonado
+1. **KPIs Principais**
+   - Total Carrinhos
+   - Carrinhos Convertidos
+   - Carrinhos Abandonados
+   - Taxa de Conversão (Carrinho → Pedido)
+   - Valor Total de Itens (proxy de valor movimentado/abandonado)
 
-2. **Linha do Tempo**  
+2. **Linha do Tempo**
    - Evolução de carrinhos criados, convertidos e abandonados ao longo do tempo
 
-3. **Funil Carrinho → Pedido**  
-   - Visual de funil mostrando quedas
+3. **Canais e Campanhas**
+   - Carrinhos por Canal
+   - Carrinhos por Campanha
+   - Taxa de conversão por Canal/Campanha
 
-4. **Ranking de Campanhas e Canais**  
-   - Campanhas e canais com maior abandono e baixa conversão  
-   - Uso direto de `dim_canais` e `dim_campanhas` via `vw_carrinhos_analitico`
+4. **Análises de Abandono**
+   - Top campanhas com maior abandono
+   - Sinais de fricção (ex.: carrinhos com muitos itens vs baixa conversão)
 
-5. **Valor Financeiro Abandonado por Campanha / Canal**  
-   - Mostrar em R$ o impacto financeiro
-
-6. **Ticket Médio – Convertido vs Abandonado**  
-   - Comparar valor médio dos dois grupos
-
-7. **Tabela Detalhada (Drilldown)**  
-   - Carrinhos com colunas de status, origem, canal, campanha, valor e indicadores
+Fonte principal: `vw_res_carrinhos_analitico`.
 
 ---
 
-## 9.2. Storytelling – Dashboard de Funil Comercial
+## 9.2 Storytelling – Dashboard de Funil (Residencial)
 
-Sugestão de narrativa:
+Objetivo: medir eficiência do funil **Lead → Carrinho → Pedido → Venda → Contrato**.
 
-1. **KPIs gerais**
-   - Leads, Pedidos, Vendas, Contratos, MRR
+1. **KPIs do Funil**
+   - Leads, Pedidos, Vendas, Contratos
+   - Conversões em cada etapa
 
-2. **Gráfico de conversão ao longo do tempo**
-   - Entender sazonalidade e impacto de campanhas
+2. **Canal e Campanha**
+   - Leads e Contratos por Canal/Campanha
+   - Eficiência (Lead → Contrato) por Canal/Campanha
 
-3. **Funil Lead → Pedido → Venda → Contrato**
-   - Visual de funil evidenciando gargalos
+3. **Produto**
+   - Contratos por Produto
+   - Ticket médio (mensalidade) por Produto
 
-4. **Campanhas com melhor e pior performance**
-   - Conversão por campanha, custo por aquisição (quando disponível)  
-   - Fatiar por `dim_campanhas` usando `vw_funil_vendas` e `vw_vendas_analitico`
-
-5. **Origem / Canais com melhor e pior performance**
-   - Comparar canais (ex.: Google Ads, Orgânico, Social, E-mail) via `dim_canais`
-
-6. **MRR por mês (usando `vw_mrr`)**
-   - Acompanhar evolução da receita recorrente e o MRR perdido por churn
-
-7. **Visão 360° de clientes (usando `vw_cliente_360`)**
-   - Top clientes por receita, churn, contratos ativos, volume faturado, MRR perdido
-
-Essa estrutura garante um storytelling claro: **do canal ao contrato, do clique ao MRR**, incluindo agora a visão de **perdas por cancelamento**.
+Fonte principal: `vw_res_funil_vendas`.
 
 ---
 
-## 9.3. Storytelling – Dashboard de Instalações
+## 9.3 Storytelling – Dashboard de MRR e Churn (Residencial)
 
-Objetivo: acompanhar a jornada **Venda → Instalação** e a eficiência operacional.
+Objetivo: acompanhar **receita recorrente** e **perdas por churn** (entidade: contrato).
 
-1. **KPIs Operacionais**
-   - Instalações concluidas
-   - Instalações pendentes
-   - Instalações atrasadas
-   - SLA médio (dias entre venda/contrato e instalação)
+1. **KPIs Financeiros**
+   - Receita Real (mês)
+   - MRR Perdido (mês)
+   - Cancelamentos (mês)
 
-2. **Linha do Tempo de Instalações**
-   - Instalações concluídas por dia/mês
-   - Percentual dentro do SLA
+2. **Tendência temporal**
+   - Receita vs MRR perdido por competência (YYYY-MM)
 
-3. **SLA por Canal e Campanha**
-   - Comparar se determinados canais/campanhas geram vendas com maior dificuldade de instalação
+3. **Drivers**
+   - Churn por Produto
+   - Churn por Canal/Campanha (se disponível na modelagem analítica)
 
-4. **Distribuição por Produto**
-   - Quais produtos são mais críticos em instalação (mais atraso, mais pendência)
-
-5. **Tabela de Detalhe**
-   - Contrato, cliente, produto, datas de agendamento/instalação, SLA, canal, campanha
+Fontes: `vw_res_mrr` e `vw_res_churn`.
 
 ---
 
-## 9.4. Storytelling – Dashboard de Churn & Retenção
+## 9.4 Storytelling – Dashboard de Funil e Ativação (Móvel)
 
-Objetivo: acompanhar os **cancelamentos** e o **MRR perdido**, identificando alavancas de retenção.
+Objetivo: medir eficiência do funil **Lead → Pedido → Venda → Linha Ativa**.
 
-1. **KPIs de Churn**
-   - Churn Rate (clientes / contratos)
-   - MRR perdido no mês
-   - Nº de contratos cancelados
-   - % da base impactada
+1. **KPIs do Funil**
+   - Leads, Pedidos, Vendas, Linhas Ativadas
+   - Conversões (Lead→Pedido, Pedido→Venda, Venda→Linha)
 
-2. **Churn por Mês (Cohort Temporal)**
-   - Evolução do churn ao longo do tempo (`vw_churn` + `vw_mrr`)
+2. **Canais e Campanhas**
+   - Linhas ativadas por Canal/Campanha
+   - Conversão Venda → Linha por Canal/Campanha
 
-3. **Churn por Canal e Campanha**
-   - Identificar origens e campanhas que trazem clientes com maior probabilidade de cancelamento
+3. **Produto**
+   - Linhas ativas por Plano (Produto)
+   - Ticket médio (mensalidade) por Plano
 
-4. **Churn por Produto / Segmento**
-   - Produtos, planos ou perfis de cliente com maior churn
-
-5. **Motivos de Cancelamento**
-   - Gráfico de barras por `motivo_cancelamento`
-
-6. **Clientes Críticos (Visão 360)**
-   - Tabela com clientes churnados, MRR perdido, tempo de casa, número de contratos, canais/campanhas de origem
+Fonte principal: `vw_mov_funil_vendas`.
 
 ---
 
-Com essas narrativas, o projeto cobre o ciclo completo:
+## 9.5 Storytelling – Dashboard de MRR e Churn (Móvel)
 
-**Aquisição (canal/campanha) → Conversão → Instalação → Faturamento → Churn**, com visão analítica coerente em todas as camadas do DW.
+Objetivo: acompanhar **receita recorrente por linha** e **perdas por churn** (entidade: linha).
+
+1. **KPIs Financeiros**
+   - Receita Real (mês)
+   - MRR Perdido (mês)
+   - Cancelamentos (mês)
+
+2. **Tendência temporal**
+   - Receita vs MRR perdido por competência (YYYY-MM)
+
+3. **Drivers**
+   - Churn por Produto (Plano)
+   - Churn por Canal/Campanha (quando disponível)
+
+Fontes: `vw_mov_mrr` e `vw_mov_churn`.
+
+---
+
+## 9.6 Storytelling – Dashboard Executivo (Opcional)
+
+Objetivo: comparar **Residencial vs Móvel** em alto nível (cross-domínio), sem perder governança.
+
+1. **KPIs Consolidados**
+   - Vendas, Valor vendido, Clientes
+   - Filtro obrigatório: `dominio`
+
+2. **Comparativos**
+   - Evolução temporal por domínio
+   - Top canais/campanhas por domínio
+
+Fonte: `vw_funil_consolidado` (opcional).

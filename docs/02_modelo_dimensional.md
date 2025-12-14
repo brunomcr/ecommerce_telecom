@@ -1,39 +1,69 @@
 # ⭐ 3. MODELO DIMENSIONAL (STAR SCHEMA)
 
-A modelagem segue o padrão **estrela**, com dimensões desnormalizadas e fatos granulares.
+A modelagem segue o padrão **estrela**, com dimensões desnormalizadas e fatos granulares, **separados por domínio**:
 
-## 3.1 Dimensões principais
+- **Residencial (Fixa)**: inclui carrinho e instalação.
+- **Móvel**: inclui ativação/linha (MSISDN), sem instalação e, em geral, sem carrinho.
+
+---
+
+## 3.1 Dimensões compartilhadas (comuns aos 2 domínios)
 
 - `dim_clientes`: cadastro do cliente
 - `dim_date`: calendário diário
 - `dim_month`: visão de mês (agregações mensais)
-- `dim_produtos`: catálogo de produtos
+- `dim_produtos`: catálogo de produtos (com `tipo_produto` = RESIDENCIAL/MOVEL)
 - `dim_canais`: canais de aquisição / origem de tráfego normalizados
 - `dim_campanhas`: campanhas de marketing normalizadas
 
-## 3.2 Fatos principais
+---
 
-- `fat_leads`: geração de leads
-- `fat_carrinhos`: carrinhos criados
-- `fat_carrinho_itens`: itens por carrinho
-- `fat_pedidos`: pedidos realizados
-- `fat_vendas_brutas`: vendas
-- `fat_contratos`: contratos gerados
-- `fat_faturamento`: faturamento recorrente
-- `fat_instalacoes`: jornada operacional de instalação dos serviços
-- `fat_cancelamentos`: jornada de cancelamento (churn)
+## 3.2 Fatos por domínio
+
+### 3.2.1 Residencial (prefixo `fat_res_`)
+
+- `fat_res_leads`: geração de leads (residencial)
+- `fat_res_carrinhos`: carrinhos criados (residencial)
+- `fat_res_carrinho_itens`: itens por carrinho (residencial)
+- `fat_res_pedidos`: pedidos realizados (residencial)
+- `fat_res_vendas_brutas`: vendas (residencial)
+- `fat_res_contratos`: contratos gerados (residencial)
+- `fat_res_faturamento`: faturamento recorrente (residencial)
+- `fat_res_instalacoes`: jornada operacional de instalação (residencial)
+- `fat_res_cancelamentos`: cancelamentos / churn (residencial)
+
+### 3.2.2 Móvel (prefixo `fat_mov_`)
+
+- `fat_mov_leads`: geração de leads (móvel)
+- `fat_mov_pedidos`: pedidos realizados (móvel)
+- `fat_mov_vendas_brutas`: vendas (móvel)
+- `fat_mov_linhas_ativacoes`: ativações de linha (MSISDN) e status de linha
+- `fat_mov_faturamento`: faturamento recorrente por linha
+- `fat_mov_cancelamentos`: cancelamentos / churn por linha
+
+---
+
+## 3.3 Fatos digitais (GA)
+
 - `fat_ga_sessoes`: sessões web (GA)
 - `fat_ga_eventos`: eventos web (GA)
 
-As dimensões `dim_canais` e `dim_campanhas` são utilizadas de forma consistente ao longo de toda a jornada comercial (lead → carrinho → pedido → venda → contrato), permitindo análises robustas de **canal**, **campanha**, **ROI**, **CAC** e **churn por origem/campanha**.
+---
 
-Este documento é complementar aos arquivos:
+## 3.4 Views (camada semântica)
 
-- **[04 – Dimensões (Scripts + Dicionário de Dados)](../docs/04_dimensoes.md)**  
-  Detalhamento completo das tabelas de dimensão e scripts SQL.
+### Residencial
+- `vw_res_funil_vendas`
+- `vw_res_carrinhos_analitico`
+- `vw_res_mrr`
+- `vw_res_churn`
 
-- **[05 – Tabelas Fato (Scripts + Dicionário de Dados)](../docs/05_fatos.md)**  
-  Explicações das tabelas fato, granularidade, chaves e scripts SQL.
+### Móvel
+- `vw_mov_funil_vendas`
+- `vw_mov_mrr`
+- `vw_mov_churn`
 
-- **[03 – Diagramas Lógico e Físico (Mermaid)](../docs/03_diagramas.md)**  
-  Diagramas ER (lógico e físico) do Data Warehouse, incluindo PKs e FKs.
+### Consolidada (opcional)
+- `vw_funil_consolidado`
+
+---

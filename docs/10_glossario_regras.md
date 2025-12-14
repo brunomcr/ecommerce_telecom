@@ -1,50 +1,97 @@
 # 🧠 Glossário, Regras de Negócio e Assumptions
 
+Este documento define conceitos e regras para manter coerência nas análises, principalmente após a separação de domínios **Residencial** e **Móvel**.
+
+---
+
 ## 10.1 Glossário
 
 **Lead** – Registro de interesse de um potencial cliente, geralmente capturado via formulário.  
 **Sessão (GA)** – Conjunto de interações de um usuário no site/app em um período.  
-**Carrinho** – Estrutura criada quando o usuário seleciona um ou mais produtos para compra.  
+**Carrinho (Residencial)** – Estrutura criada quando o usuário seleciona produtos/planos residenciais para compra.  
 **Pedido** – Confirmação de intenção de compra.  
 **Venda** – Pedido aprovado/comercialmente concluído.  
-**Contrato** – Relação formal ativa de serviço com o cliente.  
-**Instalação** – Etapa operacional de ativação do serviço contratado (tabela `fat_instalacoes`).  
-**Cancelamento** – Encerramento do contrato pelo cliente ou pela empresa (tabela `fat_cancelamentos`).  
-**Churn** – Cliente ou contrato que deixa de gerar receita recorrente (cancelado).  
-**Faturamento** – Emissão de faturas associadas a contratos.  
+
+**Contrato (Residencial)** – Relação formal ativa de serviço residencial com o cliente (entidade recorrente).  
+**Instalação (Residencial)** – Etapa operacional de ativação do serviço contratado.  
+**Linha / Ativação (Móvel)** – Entidade recorrente móvel representada pela **ativação de linha** (tabela `fat_mov_linhas_ativacoes`), geralmente identificada por `id_linha` e opcionalmente por `msisdn`.  
+
+**Cancelamento (Residencial)** – Encerramento do contrato (tabela `fat_res_cancelamentos`).  
+**Cancelamento (Móvel)** – Encerramento da linha (tabela `fat_mov_cancelamentos`).  
+**Churn** – Entidade recorrente que deixa de gerar receita recorrente: contrato (res) ou linha (mov).  
+
+**Faturamento** – Emissão de faturas associadas à entidade recorrente (contrato/linha).  
 **MRR** – *Monthly Recurring Revenue*, receita recorrente mensal.  
-**MRR Perdido** – Receita recorrente estimada que deixa de ser gerada após o churn (`valor_mrr_perdido`).  
-**Abandono de Carrinho** – Carrinho sem pedido associado após determinada janela de tempo.  
-**Origem / Canal** – De onde veio o tráfego (orgânico, pago, social, e-mail, etc.), normalizado em `dim_canais`.  
-**Campanha** – Grupo de esforços de marketing identificado por nome (UTM, CRM, etc.), normalizado em `dim_campanhas`.  
-**SLA de Instalação** – Tempo entre agendamento e conclusão da instalação (em dias).  
+**MRR Perdido** – Receita recorrente estimada que deixa de ser gerada após churn (`valor_mrr_perdido`).  
+
+**Canal** – Origem/canal de aquisição normalizado em `dim_canais`.  
+**Campanha** – Campanha de marketing normalizada em `dim_campanhas`.  
+**Produto** – Plano/serviço vendido, normalizado em `dim_produtos`, com `tipo_produto` = RESIDENCIAL/MOVEL.
 
 ---
 
 ## 10.2 Regras de Negócio (Resumo)
 
-- Um **lead** é identificado por `id_lead` e pode estar associado a um `session_id` (GA), a um CPF/CNPJ e a um **canal/campanha** (`id_canal`, `id_campanha`).  
-- Um **carrinho** é considerado **convertido** quando possui `id_pedido` não nulo.  
-- Um carrinho é **abandonado** quando **não** possui `id_pedido`.  
-- Um **pedido** é a ponte entre carrinho e venda; se não houver venda, pode indicar problema de aprovação ou desistência.  
-- Uma **venda** está associada a um **contrato** via `numero_contrato`.  
-- Um **contrato** gera múltiplas faturas (tabela `fat_faturamento`).  
-- Uma **instalação** está vinculada a um contrato (`numero_contrato`) e representa a ativação do serviço.  
-- Um **cancelamento** está vinculado a um contrato (`numero_contrato`) e marca o churn.  
-- **Churn** é caracterizado por contratos com registro em `fat_cancelamentos` e/ou `data_fim` preenchida em `fat_contratos`.  
-- **MRR** é calculado por competência (YYYY-MM) com base nas faturas (`vw_mrr`).  
-- **MRR Perdido** é calculado a partir de `valor_mrr_perdido` em `fat_cancelamentos`, consolidado em `vw_mrr` e `vw_churn`.  
-- Canais e campanhas devem ser analisados a partir das dimensões `dim_canais` e `dim_campanhas` e não apenas pelo texto livre nas FATs.
+### Regras comuns
+- Dimensões (`dim_*`) são **compartilhadas** e garantem consistência por cliente/produto/tempo/canal/campanha.
+- Em análises temporais:
+  - **diário**: preferir `dim_date`
+  - **mensal**: usar `year_month` / `dim_month`
+
+### Regras – Residencial
+- Um **carrinho** é **convertido** quando possui `id_pedido` não nulo.
+- Funil principal: **Lead → Carrinho → Pedido → Venda → Contrato**.
+- Entidade recorrente: **Contrato** (`numero_contrato`).
+- **Instalação** é etapa operacional vinculada ao contrato.
+- Churn: cancelamento do contrato (`fat_res_cancelamentos`).
+- MRR: calculado por competência a partir de `fat_res_faturamento` e enriquecido em `vw_res_mrr`.
+
+### Regras – Móvel
+- Funil principal: **Lead → Pedido → Venda → Linha Ativa**.
+- Entidade recorrente: **Linha/Ativação** (`id_linha`, opcionalmente `msisdn`).
+- Churn: cancelamento da linha (`fat_mov_cancelamentos`).
+- MRR: calculado por competência a partir de `fat_mov_faturamento` e enriquecido em `vw_mov_mrr`.
 
 ---
 
-## 10.3 Assumptions e Limitações
+## 10.3 Assumptions (para dados fictícios)
 
-- Os dados são **sintéticos** (não reais).  
-- IDs (`id_cliente`, `id_pedido`, `id_venda` etc.) são gerados artificialmente.  
-- A camada GA (`fat_ga_sessoes` e `fat_ga_eventos`) é simulada.  
-- Não há integração real com sistemas de billing/CRM.  
-- As regras de abandono de carrinho não consideram janelas dinâmicas de tempo, apenas a existência ou não de pedido.  
-- O **SLA de instalação** é calculado de forma simples (diferença em dias), não considerando reagendamentos múltiplos.  
-- O **MRR perdido** é estimado com base na mensalidade vigente do contrato e pode não refletir descontos/promoções futuras.  
-- O modelo é focado em **análise (BI)**, não em **processamento transacional**.
+- Campanha e canal podem existir como texto “raw” nas fatos (origem/utm), mas a análise deve priorizar `id_canal` e `id_campanha` (normalizados).
+- `msisdn` pode ser nulo/mascarado por privacidade em dados sintéticos.
+- O vínculo entre venda e ativação/contrato pode ter latência (data_venda ≠ data_ativacao / data_instalacao).
+- Em visão executiva cross-domínio, usar `vw_funil_consolidado` com filtro `dominio` para evitar comparações indevidas.
+
+
+---
+
+## 10.4 Padronização (Conformed Dimensions) – Canal e Campanha
+
+Como os dados são sintéticos/flat, é esperado que existam campos **raw** (ex.: `origem`, `nome_campanha`) nas fatos.  
+Para análises consistentes (e comparações executivo), a regra é:
+
+- **Sempre priorizar** `id_canal` e `id_campanha` (normalizados) nas medidas e visuais.
+- Usar `dim_canais.canal_grupo` e `dim_canais.midia_tipo` para visões executivas e segmentações estáveis.
+- Usar `dim_campanhas.campanha_objetivo` para classificar performance por finalidade.
+
+### Regra de mapeamento (padrão)
+1. Padronizar valores raw (trim, lower, remover acentuação se aplicável).
+2. Mapear para um único `id_canal`/`id_campanha`.
+3. Manter o raw apenas como auditoria/diagnóstico.
+
+### Exemplo (tabela de referência – mock)
+| Raw (source/medium/origem) | Canal Dim (`nome_canal`) | `canal_grupo` | `midia_tipo` |
+|---|---|---|---|
+| google / cpc | Google Ads | Mídia Paga | Search |
+| facebook / paid_social | Meta Ads | Mídia Paga | Social |
+| afiliado_xyz / referral | Afiliados | Afiliados | Referral |
+| (direct) / (none) | Direto | Orgânico | Referral |
+
+---
+
+## 10.5 Granularidade (Views de Funil)
+
+Para evitar **inflar KPIs** em joins 1:N, as views de funil assumem granularidade “oficial”:
+
+- `vw_res_funil_vendas`: **1 linha por lead** (deduplicação por pedido e venda via `ROW_NUMBER`)
+- `vw_mov_funil_vendas`: **1 linha por pedido** (deduplicação por venda e linha via `ROW_NUMBER`)
+

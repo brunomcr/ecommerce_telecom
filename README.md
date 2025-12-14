@@ -1,6 +1,6 @@
 # 📊 E-COMMERCE TELECOM – Data Warehouse & Analytics
 
-Este repositório contém o projeto completo de um DW analítico para um e-commerce de telecomunicações, incluindo modelagem dimensional, scripts SQL, views analíticas, medidas DAX e storytelling dos dashboards.
+Este repositório contém um projeto completo de **DW analítico** para um e-commerce de telecomunicações, incluindo **modelagem dimensional**, **scripts SQL**, **views analíticas**, **medidas DAX** e **storytelling** dos dashboards.
 
 Este README é apenas o índice principal.  
 Todo o conteúdo detalhado está organizado na pasta **/docs**.
@@ -32,25 +32,55 @@ Todo o conteúdo detalhado está organizado na pasta **/docs**.
 
 ## 7. Documentação Geral
 - [10 – Glossário, Regras de Negócio e Assumptions](docs/10_glossario_regras.md)
-- [11 – Próximas Etapas](docs/11_proximas_etapas.md)
-
----
-
-# 🧱 Estrutura do Data Warehouse
-
-- PostgreSQL (DW)
-- Power BI (Modelo Semântico)
-- Views analíticas para consumo
-- Dados sintéticos para simulação realista do e-commerce
 
 ---
 
 # 🚀 Objetivo
 
-Fornecer uma base robusta para análises do funil digital, conversão comercial, comportamento dos carrinhos, performance de campanhas, MRR e visão 360° de clientes.
+Fornecer uma base robusta para análises do funil digital, conversão comercial, comportamento dos carrinhos, performance de campanhas, **MRR** e **churn**, respeitando a **separação realista entre os domínios Residencial e Móvel**, conforme a prática de empresas de telecomunicações.
 
 ---
 
-# 📬 Contato
+## 📌 Escopo e Premissas do Projeto
 
-Para dúvidas ou melhorias, abra uma issue no repositório.
+Este projeto foi concebido com o objetivo de **simular um ambiente realista de dados para e-commerce de telecom**, com foco em **modelagem analítica, camada semântica e geração de insights**, e não como um ambiente produtivo completo.
+
+### Premissas adotadas
+
+- Os dados são **flat**
+  - Não há versionamento de registros
+  - Não há implementação de SCD (Slowly Changing Dimensions)
+
+- Não há **cargas incrementais**
+  - O projeto não contempla ingestão contínua, CDC ou orquestração (Airflow, DBT, etc.)
+  - As bases são carregadas de forma estática para fins analíticos
+
+- Não há escopo de **LGPD, segurança ou governança de acesso**
+  - Dados pessoais são utilizados apenas para simulação
+  - Não há mascaramento, criptografia ou controle de permissões
+
+- O foco é **didático e analítico**
+  - Simular um cenário corporativo realista de telecom
+  - Aplicar boas práticas de DW, SQL analítico e Power BI
+  - Servir como base para evolução futura (ex.: modelos de machine learning)
+
+### Fora do escopo
+
+- Ambientes produtivos
+- Orquestração de dados
+- Versionamento histórico
+- Atualização cadastral e precificação dinâmica
+- Controles de segurança e compliance
+
+---
+
+# 🧱 Estrutura do Data Warehouse (visão rápida)
+
+- PostgreSQL como Data Warehouse
+- Dimensões compartilhadas (clientes, produtos, datas, canais, campanhas)
+- Fatos separados por domínio:
+  - **Residencial (Fixa)**: inclui carrinho e instalação
+  - **Móvel**: inclui ativação/linha (MSISDN)
+- Views analíticas como camada semântica
+- Consumo analítico via Power BI
+- Dados sintéticos para simulação realista do negócio
